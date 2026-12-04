@@ -38,6 +38,7 @@ function issue(name, publicKey, issuer, signingKey, from, until, depth) {
 export const certificateName = (cert) => cert.subject.getField('CN').value;
 export const certificateIssuer = (cert) => cert.issuer.getField('CN').value;
 export const certificatePem = (cert) => pki.certificateToPem(cert);
+export const certificateDer = (cert) => util.binary.raw.decode(asn1.toDer(pki.certificateToAsn1(cert)).getBytes());
 export const certificateFingerprint = (cert) => md.sha256.create().update(asn1.toDer(pki.certificateToAsn1(cert)).getBytes()).digest().toHex().toUpperCase();
 export const publicKeyFingerprint = (cert) => md.sha256.create().update(asn1.toDer(pki.publicKeyToAsn1(cert.publicKey)).getBytes()).digest().toHex().toUpperCase();
 
@@ -57,6 +58,7 @@ export async function createLab() {
   if (!csr.verify() || csr.subject.getField('CN').value !== signerName) throw new Error('실습 발급 요청에 실패했습니다.');
   const issuedKey = csr.publicKey;
   const leaf = issue(signerName, issuedKey, intermediate, issuerKeys.privateKey, from, now + DAY * 30);
+  const invalidSignature = issue(signerName, issuedKey, intermediate, rogueKeys.privateKey, from, now + DAY * 30);
   const expired = issue(signerName, issuedKey, intermediate, issuerKeys.privateKey, now - DAY * 16, now - DAY * 2);
   const rogueRoot = issue('External Demo Root', rogueKeys.publicKey, null, rogueKeys.privateKey, from, now + DAY * 365, 1);
   const rogueIntermediate = issue('SignVerify Issuing CA', issuerKeys.publicKey, rogueRoot, rogueKeys.privateKey, from, now + DAY * 180, 0);
@@ -64,6 +66,7 @@ export async function createLab() {
     trustAnchor: certificateFingerprint(root),
     chainFor(kind) {
       if (kind === 'untrusted') return [rogueRoot, rogueIntermediate, leaf];
+      if (kind === 'bad-signature') return [root, intermediate, invalidSignature];
       return [root, intermediate, kind === 'expired' ? expired : leaf];
     },
     sign: (text) => subtle.sign(pss, signerKeys.pair.privateKey, textBytes(text)),
