@@ -11,7 +11,7 @@
 <body>
   <a class="skip" href="#main">본문으로 이동</a>
   <header class="header"><div class="shell header-inner">
-    <a href="#main" class="brand"><span class="brand-glyph" aria-hidden="true">✦</span><span>크립토 놀이터</span></a>
+    <a href="#main" class="brand" id="brand"><span class="brand-glyph" aria-hidden="true">✦</span><span>크립토 놀이터</span></a>
     <nav aria-label="주요 메뉴"><a href="#lab">실습</a><a href="#compare">개념 비교</a></nav>
   </div></header>
   <main id="main" class="shell">
@@ -34,6 +34,18 @@
     </section>
     <footer class="footer"><span>크립토 놀이터</span><span>실습 입력은 브라우저에서 처리됩니다. <a href="https://www.w3.org/TR/WebCryptoAPI/" target="_blank" rel="noreferrer">Web Cryptography API</a></span></footer>
   </main>
+  <dialog id="admin-dialog" class="admin-dialog" aria-labelledby="admin-dialog-title">
+    <form id="admin-login">
+      <div class="admin-dialog-head"><span class="tiny-icon lilac" aria-hidden="true">◇</span><button class="dialog-close" id="admin-close" type="button" aria-label="닫기">×</button></div>
+      <h2 id="admin-dialog-title">관리자 인증</h2>
+      <p>접근 키를 입력하면 사이트의 HTTPS 인증서 정보를 볼 수 있습니다.</p>
+      <label class="field-label" for="admin-key">관리자 접근 키</label>
+      <input class="field" id="admin-key" type="password" autocomplete="current-password" maxlength="128" required>
+      <p class="admin-error" id="admin-error" role="status" hidden></p>
+      <button class="button solid" type="submit">보안 콘솔 열기</button>
+    </form>
+  </dialog>
   <script type="module" src="./main.js"></script>
+  <script type="module" src="./admin-entry.js"></script>
 </body>
 </html>
