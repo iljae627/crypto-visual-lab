@@ -24,6 +24,12 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist
 
 `http://127.0.0.1:4173`을 엽니다. 암호 실습은 브라우저의 보안 컨텍스트가 필요하므로 원격 배포에서는 HTTPS를 사용합니다.
 
+## Vercel 관리자 콘솔
+
+헤더의 **크립토 놀이터** 로고를 1.5초 동안 누르면 로그인 창이 열립니다. 키보드에서는 Tab으로 로고에 초점을 맞춘 뒤 Space를 1.5초 동안 누릅니다. 접근 키가 검증되면 `/admin`을 열 수 있고, 세션은 한 시간 후 만료됩니다. 정적 미리보기에는 관리자 서버가 포함되지 않습니다.
+
+Vercel 환경 변수 `ADMIN_KEY_SHA256`에는 무작위 32바이트를 base64url로 인코딩해 만든 접근 키의 SHA-256 지문을, `ADMIN_SESSION_SECRET`에는 별도의 무작위 32바이트를 hex로 인코딩한 값을 등록합니다. 접근 키 원문은 소스나 배포 설정에 저장하지 않습니다. TLS 검사 대상은 `VERCEL_PROJECT_PRODUCTION_URL` 또는 서버 환경 변수 `TLS_REPORT_HOST`의 `*.vercel.app` 도메인입니다. 콘솔은 현재 연결에서 확인한 인증서의 신뢰·호스트 이름과 협상된 TLS 프로토콜을 표시합니다.
+
 ## 자료
 
 - [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/)
