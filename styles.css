@@ -35,6 +35,7 @@ a{color:inherit;text-decoration:none}
 .button.faint:hover:not(:disabled){background:#e9defb}
 .button:not(:disabled):active{transform:translateY(1px)}
 .hero .button{padding-inline:17px;min-height:46px}
+.hero-links{display:flex;flex-wrap:wrap;gap:8px}
 .hero .button span{font-size:20px;line-height:.7}
 .lab,.compare{margin-top:36px}
 .section-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
