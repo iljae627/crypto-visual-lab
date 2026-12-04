@@ -284,4 +284,5 @@ for (const button of document.querySelectorAll('[data-jump]')) {
     document.getElementById(`topic-${button.dataset.jump}`).focus({ preventScroll: true });
   });
 }
-openTopic('caesar');
+const requestedTopic = new URL(location.href).searchParams.get('lab');
+openTopic(topics.some(({ id }) => id === requestedTopic) ? requestedTopic : 'caesar');
