@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaff">
+  <meta name="description" content="글자를 밀고, 문장을 잠그고, 서명을 확인하며 배우는 암호학 시각화 실습실.">
+  <title>크립토 놀이터 · 처음 만나는 암호학</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <header class="header"><div class="shell header-inner">
+    <a href="#main" class="brand"><span class="brand-glyph" aria-hidden="true">✦</span><span>크립토 놀이터</span></a>
+    <nav aria-label="주요 메뉴"><a href="#lab">실습</a><a href="#compare">개념 비교</a></nav>
+  </div></header>
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy"><p class="kicker">처음 만나는 암호학</p><h1 id="title">비밀은 어떻게<br><em>만들어질까요?</em></h1><p class="hero-desc">글자를 한 칸 밀어보고, 문장을 잠그고, 한 글자가 바뀌면 지문이 얼마나 달라지는지 확인해 보세요.</p><a class="button solid" href="#lab">첫 실습 시작 <span aria-hidden="true">⌄</span></a></div>
+      <div class="hero-art"><img src="./assets/crypto-hero.webp" alt="봉투가 보라색 자물쇠를 향하고 옆에 금색 열쇠가 놓인 그림" width="750" height="500"></div>
+    </section>
+    <section class="lab" id="lab" aria-labelledby="lab-title">
+      <div class="section-title"><div><p class="kicker">직접 해보기</p><h2 id="lab-title">암호 실습실</h2></div><p>궁금한 주제를 고르고 문장을 바꿔 보세요.</p></div>
+      <div class="topic-grid" id="topic-list" role="tablist" aria-label="암호학 실습 선택"></div>
+      <div id="exercise" role="tabpanel" tabindex="0"></div>
+    </section>
+    <section id="compare" class="compare" aria-labelledby="compare-title">
+      <p class="kicker">한눈에 정리</p><h2 id="compare-title">무엇을 지키고 싶나요?</h2>
+      <div class="compare-grid">
+        <article><span class="tiny-icon lilac" aria-hidden="true">#</span><h3>바뀌었는지 확인</h3><p>해시는 문장의 지문을 만듭니다. 이미 신뢰하는 지문과 비교하면 변경 여부를 확인할 수 있어요.</p><button class="text-button" data-jump="hash">해시 실습</button></article>
+        <article><span class="tiny-icon mint" aria-hidden="true">▣</span><h3>내용을 숨기기</h3><p>암호화는 문장을 읽기 어려운 형태로 바꿉니다. 맞는 키를 가진 사람은 원래 문장을 열 수 있어요.</p><button class="text-button" data-jump="aes">AES 실습</button></article>
+        <article><span class="tiny-icon peach" aria-hidden="true">✓</span><h3>누가 서명했는지 확인</h3><p>개인키로 서명하고 공개키로 검증합니다. 공개키가 누구 것인지는 인증서 같은 신뢰 수단으로 확인해요.</p><button class="text-button" data-jump="signature">전자서명 실습</button></article>
+      </div>
+    </section>
+    <footer class="footer"><span>크립토 놀이터</span><span>실습 입력은 브라우저에서 처리됩니다. <a href="https://www.w3.org/TR/WebCryptoAPI/" target="_blank" rel="noreferrer">Web Cryptography API</a></span></footer>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
