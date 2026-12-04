@@ -1,17 +1,5 @@
 import { bytes, hex, caesar, hash, changedBits, hmac, checkMac, derive, lockAes, unlockAes, rsaKeys, lockRsa, unlockRsa, signText, verifyText } from './crypto.js';
 
-const topics = [
-  { id: 'caesar', icon: '↻', color: 'lilac', short: '고전암호', tag: '카이사르 암호', title: '글자를 한 칸씩 밀기', hint: '글자를 정해진 칸수만큼 밀면 암호문이 됩니다. 반대로 같은 칸수만큼 밀면 원래 문장이 돌아와요.', note: '영문은 알파벳을, 한글은 완성형 글자의 초성·중성·종성을 각각 이동합니다. 규칙이 단순한 학습용 암호입니다.' },
-  { id: 'hash', icon: '#', color: 'pink', short: '해시', tag: 'SHA-256', title: '문장의 지문 만들기', hint: '한 글자만 바꾸고 아래 바둑판을 보세요. 보라색 칸 하나가 달라진 비트 하나예요.', note: '같은 입력은 늘 같은 지문을 만들어요. 해시값에서 원문을 복원하는 복호화 기능은 없습니다.' },
-  { id: 'aes', icon: '▣', color: 'mint', short: '대칭키', tag: 'AES-GCM', title: '같은 열쇠로 잠그고 열기', hint: '문장을 잠근 뒤 같은 열쇠로 열어보세요. 암호문을 조금 바꾸면 정상적으로 열리지 않습니다.', note: '새로 잠글 때마다 이 실습은 새 AES-256 키와 무작위 nonce를 만듭니다. GCM 인증 태그로 결과가 변조되지 않았는지도 확인합니다.' },
-  { id: 'rsa', icon: '◈', color: 'yellow', short: '공개키', tag: 'RSA-OAEP', title: '누구나 잠그고, 주인만 열기', hint: '공개키는 누구나 가져갈 수 있는 자물쇠예요. 맞는 개인키를 가진 받는 사람만 암호문을 열 수 있습니다.', note: 'RSA-2048과 SHA-256을 사용하는 짧은 메시지 실습입니다. 실제 시스템에서는 보통 공개키 기술로 대칭키를 보호하고, 본문은 대칭키로 암호화합니다.' },
-  { id: 'hmac', icon: '✳', color: 'sky', short: 'HMAC', tag: 'HMAC-SHA-256', title: '둘만 아는 비밀로 확인하기', hint: '보내는 사람과 받는 사람이 같은 비밀을 알면 같은 인증값을 만들 수 있어요.', note: '인증값을 보낸 뒤 받은 문장과 태그를 같은 비밀로 검증합니다. 비밀키를 아는 쪽은 모두 태그를 만들 수 있어요.' },
-  { id: 'pbkdf2', icon: '✦', color: 'yellow', short: '키 유도', tag: 'PBKDF2-SHA-256', title: '비밀번호를 암호키로 바꾸기', hint: '비밀번호에 소금처럼 작은 무작위 값(솔트)을 섞고 여러 번 계산하면 암호키를 얻어요.', note: '같은 비밀번호라도 솔트가 다르면 키가 달라집니다. 반복 횟수는 학습용으로 표시하며 운영 설정을 권장하는 값은 아닙니다.' },
-  { id: 'signature', icon: '✓', color: 'peach', short: '전자서명', tag: 'RSA-PSS / SHA-256', title: '문장에 확인 도장 찍기', hint: '보내는 사람은 개인키로 서명하고, 받는 사람은 공개키로 문장이 그대로인지 검사합니다.', note: '서명된 문장의 내용은 읽을 수 있어요. 실제로 누구의 공개키인지는 인증서나 별도 신뢰 경로로 확인해야 합니다.' },
-];
-
-const panel = document.querySelector('#exercise');
-const topicList = document.querySelector('#topic-list');
 const defaults = { caesar: 'HELLO', hash: '사과를 좋아해요', aes: '오늘 오후 3시에 만나요!', rsa: '내일 도서관에서 만나요.', hmac: '결제 금액 10,000원', pbkdf2: '나의 연습 비밀번호', signature: '이 주문을 승인합니다.' };
 const template = {
   caesar: `<label class="field-label" for="shift">글자를 밀 칸수 <output id="shift-out">3칸</output></label><input id="shift" type="range" min="1" max="25" value="3"><div class="actions"><button class="button outline" id="direction" aria-pressed="false">반대로 열기</button><button class="button faint" id="sample">한글 예시</button></div>`,
@@ -23,49 +11,16 @@ const template = {
   signature: `<div class="actions"><button class="button solid" id="execute">개인키로 서명</button><button class="button outline" id="receive" disabled>공개키로 검증</button><button class="button faint" id="alter" disabled>문장 바꿔 검증</button></div>`,
 };
 
-let selection = 'caesar';
-let revision = 0;
+export const quickExperiments = Object.keys(template);
 
-for (const [index, topic] of topics.entries()) {
-  const tab = document.createElement('button');
-  tab.type = 'button';
-  tab.id = `topic-${topic.id}`;
-  tab.className = 'topic';
-  tab.setAttribute('role', 'tab');
-  tab.setAttribute('aria-controls', 'exercise');
-  tab.innerHTML = `<span class="tiny-icon ${topic.color}" aria-hidden="true">${topic.icon}</span><span>${topic.short}</span>`;
-  tab.addEventListener('click', () => openTopic(topic.id));
-  tab.addEventListener('keydown', (event) => {
-    const destination = { ArrowRight: (index + 1) % topics.length, ArrowLeft: (index + topics.length - 1) % topics.length, Home: 0, End: topics.length - 1 }[event.key];
-    if (destination === undefined) return;
-    event.preventDefault();
-    openTopic(topics[destination].id);
-    document.getElementById(`topic-${topics[destination].id}`).focus();
-  });
-  topicList.append(tab);
-}
-
-function openTopic(id) {
-  const topic = topics.find((item) => item.id === id);
-  if (!topic || (selection === id && panel.childElementCount)) return;
-  selection = id;
-  const current = ++revision;
-  for (const tab of topicList.children) {
-    const active = tab.id === `topic-${id}`;
-    tab.setAttribute('aria-selected', String(active));
-    tab.tabIndex = active ? 0 : -1;
-  }
-  panel.setAttribute('aria-labelledby', `topic-${id}`);
-  panel.innerHTML = `<article class="exercise">
-    <div class="exercise-heading"><span class="topic-illustration ${topic.color}" aria-hidden="true">${topic.icon}</span><div><p class="algorithm">${topic.tag}</p><h3>${topic.title}</h3><p>${topic.hint}</p></div></div>
-    <div class="exercise-body"><div class="controls"><label class="field-label" for="input">${id === 'pbkdf2' ? '연습용 비밀번호' : '입력 문장'}</label><input class="field" id="input" maxlength="150">${template[id]}</div>
-    <div class="visual" data-color="${topic.color}"><div id="graphic"></div><div id="result" class="result" aria-live="polite"></div></div></div>
-    <p class="exercise-note"><span aria-hidden="true">ⓘ</span> ${topic.note}</p></article>`;
+export function mountQuickLab(panel, id) {
+  panel.innerHTML = `<div class="exercise-body"><div class="controls"><h2>입력값</h2><label class="field-label" for="input">${id === 'pbkdf2' ? '연습용 비밀번호' : '입력 문장'}</label><input class="field" id="input" maxlength="150">${template[id]}</div>
+    <div class="visual"><h2>관측 결과</h2><div id="graphic"></div><div id="result" class="result" aria-live="polite"></div></div></div>`;
   const get = (name) => panel.querySelector(`#${name}`);
   const input = get('input');
   input.value = defaults[id];
   const status = (label, message = '', mood = '') => {
-    if (current !== revision) return;
+    if (!panel.isConnected) return;
     const output = get('result');
     output.dataset.mood = mood;
     const title = document.createElement('strong');
@@ -97,7 +52,7 @@ function openTopic(id) {
     });
   };
   const evidence = (items) => {
-    if (current !== revision) return;
+    if (!panel.isConnected) return;
     const box = get('evidence');
     box.replaceChildren(...items.map(([label, data]) => {
       const row = document.createElement('div');
@@ -152,7 +107,7 @@ function openTopic(id) {
       const request = ++run;
       try {
         const [a, b] = await Promise.all([hash(input.value), hash(comparison.value)]);
-        if (current !== revision || request !== run) return;
+        if (!panel.isConnected || request !== run) return;
         const changed = changedBits(a, b);
         const count = changed.filter(Boolean).length;
         evidence([['원래 문장의 SHA-256', hex(a)], ['비교 문장의 SHA-256', hex(b)]]);
@@ -165,7 +120,7 @@ function openTopic(id) {
           board.append(bit);
         }
         get('evidence').append(board);
-        status(`${count} / 256비트가 달라요`, '보라색: 다름 · 옅은색: 같음');
+        status(`${count} / 256비트가 달라요`, '민트색 칸은 달라진 비트, 어두운 칸은 같은 비트입니다.');
       } catch (error) { status('해시를 계산할 수 없어요', error.message, 'bad'); }
     };
     input.addEventListener('input', update);
@@ -276,13 +231,3 @@ function openTopic(id) {
   }));
   clear();
 }
-
-for (const button of document.querySelectorAll('[data-jump]')) {
-  button.addEventListener('click', () => {
-    openTopic(button.dataset.jump);
-    document.querySelector('#lab').scrollIntoView();
-    document.getElementById(`topic-${button.dataset.jump}`).focus({ preventScroll: true });
-  });
-}
-const requestedTopic = new URL(location.href).searchParams.get('lab');
-openTopic(topics.some(({ id }) => id === requestedTopic) ? requestedTopic : 'caesar');

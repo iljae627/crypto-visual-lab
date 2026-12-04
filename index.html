@@ -3,41 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbfaff">
-  <meta name="description" content="글자를 밀고, 문장을 잠그고, 서명을 확인하며 배우는 암호학 시각화 실습실.">
-  <title>크립토 놀이터 · 처음 만나는 암호학</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta name="theme-color" content="#10171f">
+  <meta name="description" content="해시의 비트, 암호문의 블록, 인증서의 발급과 검증을 직접 관찰하는 암호학 실험실.">
+  <title>크립토 놀이터 · 암호 실험실</title>
+  <link rel="stylesheet" href="./course.css">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 이동</a>
-  <header class="header"><div class="shell header-inner">
-    <a href="#main" class="brand" id="brand"><span class="brand-glyph" aria-hidden="true">✦</span><span>크립토 놀이터</span></a>
-    <nav aria-label="주요 메뉴"><a href="./course.html">주차별 강의</a><a href="#lab">실습</a><a href="#compare">개념 비교</a></nav>
+  <header class="site-header"><div class="frame header-inner">
+    <a href="./" class="brand" id="brand"><span class="brand-glyph" aria-hidden="true">⌘</span>크립토 놀이터</a>
+    <span class="runtime"><i aria-hidden="true"></i>브라우저에서 실행</span>
   </div></header>
-  <main id="main" class="shell">
-    <section class="hero" aria-labelledby="title">
-      <div class="hero-copy"><p class="kicker">처음 만나는 암호학</p><h1 id="title">비밀은 어떻게<br><em>만들어질까요?</em></h1><p class="hero-desc">글자를 한 칸 밀어보고, 문장을 잠그고, 한 글자가 바뀌면 지문이 얼마나 달라지는지 확인해 보세요.</p><div class="hero-links"><a class="button solid" href="./course.html">주차별 강의 시작</a><a class="button outline" href="#lab">바로 실습</a></div></div>
-      <div class="hero-art"><img src="./assets/crypto-hero.webp" alt="봉투가 보라색 자물쇠를 향하고 옆에 금색 열쇠가 놓인 그림" width="750" height="500"></div>
-    </section>
-    <section class="lab" id="lab" aria-labelledby="lab-title">
-      <div class="section-title"><div><p class="kicker">직접 해보기</p><h2 id="lab-title">암호 실습실</h2></div><p>궁금한 주제를 고르고 문장을 바꿔 보세요.</p></div>
-      <div class="topic-grid" id="topic-list" role="tablist" aria-label="암호학 실습 선택"></div>
-      <div id="exercise" role="tabpanel" tabindex="0"></div>
-    </section>
-    <section id="compare" class="compare" aria-labelledby="compare-title">
-      <p class="kicker">한눈에 정리</p><h2 id="compare-title">무엇을 지키고 싶나요?</h2>
-      <div class="compare-grid">
-        <article><span class="tiny-icon lilac" aria-hidden="true">#</span><h3>바뀌었는지 확인</h3><p>해시는 문장의 지문을 만듭니다. 이미 신뢰하는 지문과 비교하면 변경 여부를 확인할 수 있어요.</p><button class="text-button" data-jump="hash">해시 실습</button></article>
-        <article><span class="tiny-icon mint" aria-hidden="true">▣</span><h3>내용을 숨기기</h3><p>암호화는 문장을 읽기 어려운 형태로 바꿉니다. 맞는 키를 가진 사람은 원래 문장을 열 수 있어요.</p><button class="text-button" data-jump="aes">AES 실습</button></article>
-        <article><span class="tiny-icon peach" aria-hidden="true">✓</span><h3>누가 서명했는지 확인</h3><p>개인키로 서명하고 공개키로 검증합니다. 공개키가 누구 것인지는 인증서 같은 신뢰 수단으로 확인해요.</p><button class="text-button" data-jump="signature">전자서명 실습</button></article>
-      </div>
-    </section>
-    <footer class="footer"><span>크립토 놀이터</span><span>실습 입력은 브라우저에서 처리됩니다. <a href="https://www.w3.org/TR/WebCryptoAPI/" target="_blank" rel="noreferrer">Web Cryptography API</a></span></footer>
-  </main>
+  <div class="frame workspace">
+    <aside class="rail">
+      <nav id="experiments" aria-label="실험 목록"></nav>
+      <label class="mobile-menu" for="experiment-picker"><span>실험 선택</span><select class="field" id="experiment-picker"></select></label>
+    </aside>
+    <main id="main">
+      <header class="bench-heading" id="lab">
+        <p id="lab-group" class="eyebrow"></p>
+        <h1 id="lab-title" tabindex="-1"></h1>
+        <p id="lab-prompt"></p>
+      </header>
+      <div id="experiment" aria-labelledby="lab-title"></div>
+      <noscript>실험을 실행하려면 JavaScript를 켜 주세요.</noscript>
+    </main>
+  </div>
   <dialog id="admin-dialog" class="admin-dialog" aria-labelledby="admin-dialog-title">
     <form id="admin-login">
-      <div class="admin-dialog-head"><span class="tiny-icon lilac" aria-hidden="true">◇</span><button class="dialog-close" id="admin-close" type="button" aria-label="닫기">×</button></div>
-      <h2 id="admin-dialog-title">관리자 인증</h2>
+      <div class="admin-dialog-head"><h2 id="admin-dialog-title">관리자 인증</h2><button class="dialog-close" id="admin-close" type="button" aria-label="닫기">×</button></div>
       <p>접근 키를 입력하면 사이트의 HTTPS 인증서 정보를 볼 수 있습니다.</p>
       <label class="field-label" for="admin-key">관리자 접근 키</label>
       <input class="field" id="admin-key" type="password" autocomplete="current-password" maxlength="128" required>
@@ -45,7 +39,7 @@
       <button class="button solid" type="submit">보안 콘솔 열기</button>
     </form>
   </dialog>
-  <script type="module" src="./main.js"></script>
+  <script type="module" src="./course.js"></script>
   <script type="module" src="./admin-entry.js"></script>
 </body>
 </html>

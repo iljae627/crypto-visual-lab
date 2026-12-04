@@ -1,44 +1,15 @@
+import { compareChain, compareDigests, signedEnvelope } from './practical-labs.js';
 import forge from 'node-forge';
 import bcrypt from 'bcryptjs';
 import { bytes, hash, hex, rsaKeys, lockRsa, unlockRsa } from '../crypto.js';
 import { aesFirstRound, classic, curveAdd, curvePoints, feistel, frequencies, pkcs7Length, tinyRsa } from './math.js';
-import { createLab, certificateFingerprint, certificateIssuer, certificateName, certificatePem, certificatePolicyPass, certificateSignaturesPass, rootIsTrusted, verifyDocument } from './pki.js';
+import { createLab, certificateDer, certificateFingerprint, certificateIssuer, certificateName, certificatePem, certificatePolicyPass, certificateSignaturesPass, rootIsTrusted, verifyDocument } from './pki.js';
 
 export function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
   return node;
-}
-
-const demos = {
-  goals: [['다른 사람이 성적표를 읽었어요', '기밀성', '허가되지 않은 사람이 읽지 못하도록 접근을 제한하고 필요한 곳을 암호화합니다.'], ['점수 숫자가 바뀌었어요', '무결성', '데이터가 바뀌었는지 확인하고 변경 주체를 추적합니다.'], ['제출 마감에 서버가 멈췄어요', '가용성', '중복 시스템·백업·복구 절차로 서비스를 이용할 수 있게 합니다.']],
-  uses: [['공용 와이파이에서 로그인', 'HTTPS', '서버의 인증서를 확인하고 브라우저와 서버가 암호화된 연결을 만듭니다.'], ['다운로드한 파일 확인', '해시', '이미 신뢰하는 지문과 받은 파일의 지문을 비교합니다.'], ['전자 계약 승인', '전자서명', '승인자의 공개키와 서명을 확인하고 계약서 내용이 바뀌지 않았는지 검증합니다.']],
-  threats: [['메시지를 몰래 읽음', '수동적 위협 · 도청', '메시지 내용은 그대로지만 기밀성이 손상됩니다. 암호화가 대응 중 하나입니다.'], ['전달 중 금액을 바꿈', '능동적 위협 · 변조', '메시지가 바뀝니다. 인증된 암호화, HMAC 또는 서명으로 변조 여부를 확인할 수 있습니다.'], ['이전에 받은 지시를 다시 보냄', '능동적 위협 · 재전송', '내용과 서명이 유효해도 같은 요청을 두 번 처리할 수 있습니다. 일회성 값이나 처리 이력을 확인합니다.'], ['다른 사람처럼 행동함', '능동적 위협 · 위장', '계정이나 연결 상대의 신원을 확인합니다.']],
-  services: [['내용을 남에게 보여주지 않기', '기밀성', '맞는 키를 가진 사람만 원문을 읽게 합니다.'], ['전달 중 바뀌었는지 확인', '무결성', '이미 신뢰하는 값이나 인증 태그를 기준으로 변경을 확인합니다.'], ['보낸 사람을 확인', '인증', '연결 상대나 메시지 출처를 검사합니다.'], ['나중에 서명을 검증할 근거 남기기', '부인방지', '서명, 검증 가능한 공개키와 신뢰되는 신원 연결이 필요합니다.']],
-  protocol: [['1. 접속할 곳 확인', '인증서 확인', '브라우저는 인증서의 이름과 신뢰 경로를 확인합니다.'], ['2. 통신에 쓸 키 만들기', '키 합의', '서로 통신할 때 사용할 비밀을 합의하고 연결에 맞는 키를 계산합니다.'], ['3. 메시지 주고받기', '인증 암호화', '합의된 키로 본문을 숨기고 전송 중에 바뀌었는지 확인합니다.']],
-  project: [['문서가 바뀌었는지', '무결성 시험', '정상 원본과 한 글자가 바뀐 문서에 같은 서명을 검사하고 판정을 비교합니다.'], ['서명자가 맞는지', '인증 시험', '등록된 공개키의 소유자를 확인하고, 다른 개인키로 만든 서명이 거부되는지 봅니다.'], ['서비스를 설명할 수 있는지', '시연 자료', '위협, 알고리즘 선택, 테스트 결과와 남아 있는 한계를 함께 남깁니다.']],
-  runtime: [['프로젝트마다 분리', 'Python venv', '같은 컴퓨터에서 서로 다른 프로젝트가 필요한 라이브러리 버전을 각각 설치할 수 있습니다.'], ['패키지 기록', 'npm과 package.json', '라이브러리 이름과 버전을 기록하면 협업자가 동일한 실습 환경을 재현할 수 있습니다.'], ['바이트 합의', 'UTF-8 + 결과 표기', '입력 바이트와 알고리즘을 맞춘 뒤, 출력이 실제로 같은지 16진수로 비교합니다.']],
-  diffusion: [['한 바이트만 다름', '작은 변화', '입력의 변화가 한 위치에만 있습니다.'], ['여러 단계 혼합', '상태가 퍼짐', 'AES 열 혼합과 행 이동을 반복하면 한 위치의 변화가 다른 위치에 영향을 줍니다.'], ['출력 비교', '눈사태 효과', '두 SHA-256 결과의 차이를 비트 격자에서 세어 볼 수 있습니다.']],
-  'hash-properties': [['지문 H가 먼저 주어짐', '역상 저항성', 'H를 만드는 입력 하나를 찾기 어려워야 합니다.'], ['원문 A가 먼저 주어짐', '제2역상 저항성', 'A와 다른 입력 중 A와 같은 지문을 만드는 입력을 찾기 어려워야 합니다.'], ['어떤 입력도 정해지지 않음', '충돌 저항성', '같은 지문의 서로 다른 두 입력을 한 쌍으로 찾기 어려워야 합니다.']],
-  review: [['내용을 숨기고 나중에 다시 읽기', '복습 답 · 암호화', '잠그는 과정과 맞는 키로 여는 과정이 필요합니다.'], ['받은 파일이 원본과 같은지', '복습 답 · 해시', '이미 신뢰하는 원본의 지문이 있을 때 새 파일의 지문을 비교합니다.'], ['공유 비밀로 받은 메시지 확인', '복습 답 · HMAC', '같은 공유 비밀로 인증값을 검사할 수 있습니다.']],
-  'block-stream': [['블록 단위로 처리', '블록 암호', 'AES는 한 번에 16바이트를 처리합니다. 긴 데이터는 운영모드가 여러 블록을 연결합니다.'], ['키스트림과 바이트 결합', '스트림 암호', '키스트림의 바이트를 순서대로 결합합니다. 같은 키스트림을 반복 사용하지 않습니다.']],
-  hybrid: [['본문을 잠그기', 'AES 같은 대칭키 암호', '본문은 임시 대칭키로 빠르게 암호화합니다.'], ['임시 키를 전달하기', '공개키로 보호', '수신자의 공개키로 임시 키를 암호화하거나 키 합의로 같은 비밀을 만듭니다.'], ['수신자가 열기', '개인키와 대칭키', '필요한 대칭키를 확보한 다음 그 키로 본문을 복원합니다.']],
-};
-
-function stage(rows, api) {
-  const choose = api.select('상황', rows.map(([label], index) => [String(index), label]));
-  const update = () => {
-    const [, title, description] = rows[Number(choose.value)];
-    api.show([[title, description]], title);
-  };
-  if (api.id === 'review') {
-    choose.addEventListener('change', () => api.show([], '선택한 상황에서 필요한 기법을 먼저 생각해 보세요.'));
-    api.button('답 확인', update);
-  } else {
-    choose.addEventListener('change', update);
-    update();
-  }
 }
 
 function inputView(api, label, value, handler) {
@@ -123,10 +94,12 @@ function getPki() {
   return labPromise;
 }
 
-async function inspectPki(api) {
-  const verify = api.id === 'pki-status';
-  const choice = verify ? api.select('검증 시나리오', [['valid', '정상 체인'], ['expired', '만료된 서명자'], ['untrusted', '등록되지 않은 루트'], ['changed', '문서를 수정함']]) : api.select('어느 인증서를 볼까요?', [['0', '루트 CA'], ['1', '중간 CA'], ['2', '서명자 인증서']], '2');
-  if (verify) {
+function inspectPki(api) {
+  if (api.id === 'pki-status') {
+    const choice = api.select('검증 시나리오', [
+      ['valid', '정상 체인'], ['expired', '만료된 서명자'], ['untrusted', '등록되지 않은 루트'],
+      ['bad-signature', '일치하지 않는 발급 서명'], ['revoked', '폐지 목록에 있는 인증서'], ['changed', '문서를 수정함'],
+    ]);
     api.button('인증 경로 검증', async () => {
       const selected = choice.value;
       const lab = await getPki();
@@ -134,25 +107,71 @@ async function inspectPki(api) {
       const trust = rootIsTrusted(chain[0], lab.trustAnchor);
       const signatures = trust && certificateSignaturesPass(chain);
       const policy = signatures ? certificatePolicyPass(chain) : null;
-      const allowed = signatures && !policy;
+      const revokedSerials = new Set(selected === 'revoked' ? [chain[2].serialNumber] : []);
+      const revoked = revokedSerials.has(chain[2].serialNumber);
+      const allowed = signatures && !policy && !revoked;
       const message = '물품 공급 계약 · 100만원';
       const document = allowed && await verifyDocument(chain[2], selected === 'changed' ? '물품 공급 계약 · 900만원' : message, await lab.sign(message));
-      api.show([['루트 신뢰 저장소', trust ? '일치' : '실패 · 등록되지 않은 루트'], ['하위 인증서의 발급 서명', !trust ? '검사하지 않음' : signatures ? '통과' : '실패'], ['유효기간과 키 용도', !signatures ? '검사하지 않음' : policy || '통과'], ['문서 서명', !allowed ? '검사하지 않음' : document ? '통과' : '실패 · 서명한 문서가 아님']], document ? '인증서와 문서가 확인됐어요' : '검증이 중단됐어요');
+      const verdict = document ? '인증서와 문서가 확인됐어요' : '검증에서 거부됐어요';
+      api.show([['루트 신뢰 저장소', trust ? '일치' : '실패 · 등록되지 않은 루트'], ['하위 인증서의 발급 서명', !trust ? '건너뜀' : signatures ? '통과' : '실패 · 발급 서명 불일치'], ['유효기간과 키 용도', !signatures ? '건너뜀' : policy || '통과'], ['실습용 폐지 목록', !signatures || policy ? '건너뜀' : revoked ? '실패 · 폐지된 일련번호' : '일치하는 폐지 기록 없음'], ['문서 서명', !allowed ? '건너뜀' : document ? '통과' : '실패 · 서명한 문서가 아님']], verdict);
+      const diagram = element('ol', undefined, 'cert-chain');
+      const stages = [
+        ['루트 CA', trust ? '통과' : '거부'],
+        ['CA 발급 서명', !trust ? '건너뜀' : signatures ? '통과' : '거부'],
+        ['서명자 인증서', !signatures ? '건너뜀' : policy || revoked ? '거부' : '통과'],
+        ['문서', !allowed ? '건너뜀' : document ? '통과' : '거부'],
+      ];
+      for (const [index, [label, state]] of stages.entries()) {
+        const node = element('li');
+        node.dataset.state = state;
+        node.append(element('span', label), element('small', index < 3 ? certificateName(chain[index]) : undefined), element('strong', state));
+        diagram.append(node);
+      }
+      api.result.insertBefore(diagram, api.result.children[1]);
     });
-  } else {
-    api.button('실제 인증서 보기', async () => {
-      const cert = (await getPki()).chainFor('valid')[Number(choice.value)];
-      api.show([['주체', certificateName(cert)], ['발급자', certificateIssuer(cert)], ['유효 종료', cert.validity.notAfter.toLocaleString('ko-KR')], ['SHA-256 지문', certificateFingerprint(cert)], ['키 용도', cert.getExtension('keyUsage').digitalSignature ? 'digitalSignature' : 'keyCertSign, cRLSign']], '브라우저에서 발급한 X.509 인증서');
-      const raw = element('details');
-      raw.append(element('summary', 'PEM 펼치기'), element('pre', certificatePem(cert)));
-      api.result.append(raw);
-    });
+    return;
   }
-}
 
+  const choice = api.select('검사할 인증서', [['0', '루트 CA'], ['1', '중간 CA'], ['2', '서명자 인증서']], '2');
+  api.button('발급·열기', async () => {
+    const selected = Number(choice.value);
+    const cert = (await getPki()).chainFor('valid')[selected];
+    const pem = certificatePem(cert);
+    const der = certificateDer(cert);
+    const decoded = forge.util.binary.raw.decode(forge.pem.decode(pem)[0].body);
+    const sameBytes = hex(decoded) === hex(der);
+    api.show([
+      ['주체', certificateName(cert)],
+      ['발급자', certificateIssuer(cert)],
+      ['X.509 버전 · 일련번호', `${cert.version + 1} · ${cert.serialNumber.toUpperCase()}`],
+      ['유효 시작', cert.validity.notBefore.toLocaleString('ko-KR')],
+      ['유효 종료', cert.validity.notAfter.toLocaleString('ko-KR')],
+      ['공개키', `RSA ${cert.publicKey.n.bitLength()}비트`],
+      ['CA 서명 알고리즘', forge.pki.oids[cert.signatureOid] ?? cert.signatureOid],
+      ['키 용도', cert.getExtension('keyUsage').digitalSignature ? 'digitalSignature' : 'keyCertSign, cRLSign'],
+      ['SHA-256 지문', certificateFingerprint(cert)],
+      ['PEM에서 꺼낸 바이트와 DER 비교', `${sameBytes ? '일치' : '불일치'} · ${der.byteLength}바이트`],
+    ], '브라우저에서 발급한 X.509 인증서');
+    for (const [label, value] of [['PEM 텍스트 펼치기', pem], ['DER 바이트 펼치기', hex(der).match(/.{1,32}/g).join('\n')]]) {
+      const details = element('details');
+      details.append(element('summary', label), element('pre', value));
+      api.result.append(details);
+    }
+    const links = element('div', undefined, 'file-links');
+    for (const [format, contents] of [['pem', forge.util.encode64(pem)], ['der', forge.util.encode64(forge.util.binary.raw.encode(der))]]) {
+      const link = element('a', `${format.toUpperCase()} 저장`);
+      link.href = `data:application/octet-stream;base64,${contents}`;
+      link.download = `crypto-lab-${selected}.${format}`;
+      links.append(link);
+    }
+    api.result.append(links);
+  });
+}
 export function mountLab(api) {
   const id = api.id;
-  if (demos[id]) return stage(demos[id], api);
+  if (id === 'digest-sizes') return compareDigests(api);
+  if (id === 'hash-chain') return compareChain(api);
+  if (id === 'signed-envelope') return signedEnvelope(api);
   if (['rsa-math', 'oaep', 'signature-compare', 'curve'].includes(id)) return publicKeyOptions(api);
   if (id.startsWith('pki')) return void inspectPki(api);
   if (id === 'classic' || id === 'vigenere') {
